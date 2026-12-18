@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二上 8 幾時幾分｜動畫教學＋撥鐘練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a2140;--side:#3a2f55;--cream:#FFF3DC;--paper:#FFF8E7;--lantern:#F2473A;--gold:#FFB52E;--ink:#2b2b2b;--hour:#E0482F;--min:#2F6FDB;--ok:#1E9E74;--bad:#D33A2E;
+  --bw:min(100%, calc((100vh - 118px) * 16 / 9))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#fff;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button,select,input{font-family:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:210px 1fr;gap:14px;padding:12px;height:100vh}
+/* ---------- 左側：單元與模式 ---------- */
+aside{background:var(--side);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px;align-self:start;max-height:100%;overflow:auto}
+aside h1{font-size:21px;margin:0 0 4px;line-height:1.35}
+.lbl{font-size:13px;opacity:.7}
+.unit,.mode{border:3px solid #2b2b2b;border-radius:16px;padding:9px 12px;font-weight:900;font-size:17px;text-align:left;box-shadow:0 4px 0 #2b2b2b}
+.unit{color:#fff;background:#F08C00}
+.unit.on{outline:3px solid #FFD43B;outline-offset:2px}
+.unit:disabled{background:#4a5aa8;opacity:.55;cursor:default;box-shadow:none}
+.unit small{display:block;font-size:12px;opacity:.85}
+.tip{font-size:13.5px;line-height:1.55;opacity:.9}
+.mode{background:#fff;color:#222;border-radius:999px}
+.mode.on{background:#FFD43B}
+.market{display:block;text-align:center;text-decoration:none;background:var(--lantern);color:#fff;font-weight:900;border:3px solid #2b2b2b;border-radius:16px;padding:9px;font-size:16px;margin-top:6px;box-shadow:0 4px 0 #2b2b2b}
+main{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center}
+.wrap{width:var(--bw);display:flex;flex-direction:column;gap:10px}
+/* ---------- 16:9 畫面（像投影片一樣等比例縮放） ---------- */
+.board{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.stage{background:radial-gradient(circle at 30% 40%,#3b4aa6,#1f275c 72%)}
+.lanterns{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;pointer-events:none}
+.lanterns i{width:1.7cqw;height:2.2cqw;background:var(--lantern);border-radius:45%;margin-top:.5cqw;box-shadow:0 0 1.4cqw #ff7a4d}
+.lanterns i:nth-child(3n){background:var(--gold);box-shadow:0 0 1.4cqw #ffd27a}
+.scene{position:absolute;inset:5% 3% 15% 3%;display:grid;grid-template-columns:1.3fr 1fr;gap:3%;align-items:center}
+.clockwrap{height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.clockwrap svg{height:100%;max-width:100%;transition:opacity .25s}
+.clockwrap svg.fade{opacity:.15}
+.side{display:flex;flex-direction:column;gap:1.4cqw;justify-content:center;min-width:0}
+.card{background:var(--cream);color:var(--ink);border:.3cqw solid #2b2b2b;border-radius:1.6cqw;padding:1cqw 1.4cqw;font-weight:900;font-size:3.3cqw;line-height:1.35;box-shadow:0 .5cqw 0 #2b2b2b;min-height:6cqw;display:flex;align-items:center;justify-content:center;text-align:center}
+.card:empty{visibility:hidden}
+.card .h{color:var(--hour)}.card .m{color:var(--min)}.card .ok{color:var(--ok)}.card .no{color:var(--bad);text-decoration:line-through}
+.qbox{display:flex;flex-wrap:wrap;gap:1cqw;justify-content:center}
+.qbox button{border:.25cqw solid #2b2b2b;border-radius:1.2cqw;background:#fff;color:#222;font-weight:900;font-size:2.3cqw;padding:.5cqw 1.2cqw;box-shadow:0 .4cqw 0 #2b2b2b}
+.qbox button.right{background:#c9f2df}
+.qbox button.wrong{background:#ffd9d4;opacity:.7}
+.cd{display:flex;align-items:center;gap:1cqw;justify-content:center;width:100%;font-weight:900;font-size:1.9cqw}
+.cd b{display:inline-grid;place-items:center;width:4.2cqw;height:4.2cqw;border-radius:50%;background:var(--gold);color:#3a2400;font-size:2.4cqw;border:.25cqw solid #2b2b2b}
+.cd button{font-size:1.6cqw;border:.2cqw solid #2b2b2b;border-radius:1cqw;padding:.4cqw 1cqw;background:#fff;font-weight:900}
+.mascot{position:absolute;left:1.5%;bottom:13%;width:8%}
+.mascot svg{width:100%;display:block;transform-origin:50% 0}
+.mascot.talk svg{animation:bob .6s ease-in-out infinite alternate}
+@keyframes bob{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.sub{position:absolute;left:11%;right:3%;bottom:3%;min-height:8%;background:rgba(0,0,0,.6);border-radius:1.2cqw;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:2.1cqw;padding:.3cqw 1.2cqw}
+.sub:empty{visibility:hidden}
+.cover{position:absolute;inset:0;background:rgba(20,26,64,.5);display:flex;align-items:center;justify-content:center;align-content:center;gap:3cqw;flex-wrap:wrap;z-index:5}
+.cover button{border:.4cqw solid #2b2b2b;border-radius:999px;font-weight:900;font-size:3.8cqw;padding:1.4cqw 3.4cqw;box-shadow:0 .7cqw 0 #2b2b2b}
+.cover .play{background:#FFD43B;color:#2b2b2b}
+.cover .prac{background:#fff;color:#2b2b2b}
+.cover p{width:100%;text-align:center;margin:-1cqw 0 0;font-size:1.9cqw;font-weight:700}
+.summary{position:absolute;inset:6% 5% 16% 12%;background:var(--cream);color:var(--ink);border:.35cqw solid #2b2b2b;border-radius:2cqw;padding:2cqw 3cqw;display:none;flex-direction:column;gap:.6cqw;z-index:3;font-size:2.3cqw;font-weight:900}
+.summary.show{display:flex}
+.summary h2{margin:0;color:var(--lantern);font-size:3cqw}
+.summary ol{margin:0}
+.summary li{margin:.3cqw 0;opacity:.12;transition:opacity .4s}
+.summary li.on{opacity:1}
+.summary .endbtns{display:none;gap:1.2cqw;margin-top:auto;flex-wrap:wrap}
+.summary .endbtns.show{display:flex}
+.summary .endbtns button,.summary .endbtns a{border:.25cqw solid #2b2b2b;border-radius:1.2cqw;padding:.6cqw 1.4cqw;font-weight:900;font-size:2cqw;text-decoration:none;color:#2b2b2b;box-shadow:0 .4cqw 0 #2b2b2b}
+.bigbtn-y{background:#FFD43B}.bigbtn-r{background:var(--lantern);color:#fff!important}
+/* ---------- 播放控制（畫面下方一列） ---------- */
+.ctrl{display:flex;gap:10px;align-items:center}
+.ctrl button,.ctrl select{border:3px solid #2b2b2b;border-radius:12px;background:#fff;color:#222;font-weight:900;font-size:16px;padding:6px 12px;box-shadow:0 3px 0 #111;white-space:nowrap}
+.ctrl input[type=range]{flex:1;min-width:80px;accent-color:#FFD43B}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{border:0;border-radius:999px;color:#fff;font-weight:900;font-size:14px;padding:5px 12px;opacity:.75}
+.chips button.on{opacity:1;outline:3px solid #fff}
+/* ---------- 撥鐘練習（米色黑板） ---------- */
+.pboard{background:linear-gradient(#FFF8E7,#FFE9C7);color:var(--ink)}
+.pboard .ptop{position:absolute;top:1.3cqw;left:1.8cqw;right:1.8cqw;display:flex;gap:1.2cqw;align-items:center}
+.ptab{border:.3cqw solid #2b2b2b;border-radius:1.6cqw;background:#fff;color:#2b2b2b;font-weight:900;font-size:2.2cqw;padding:.6cqw 1.8cqw;box-shadow:0 .4cqw 0 #2b2b2b}
+.ptab.on{background:#FF9F1C;color:#fff}
+.ptab.on[data-p=dial]{background:#2F8FDB}.ptab.on[data-p=teach]{background:#9B5DE5}
+.unitpill{margin-left:auto;border:.3cqw solid #2b2b2b;border-radius:999px;background:#fff;font-weight:900;font-size:2.1cqw;padding:.5cqw 2.4cqw}
+.pbody{position:absolute;top:8.6cqw;left:1.8cqw;right:1.8cqw;bottom:6.6cqw;display:grid;grid-template-columns:1.05fr 1fr;gap:1.8cqw}
+.panel{background:#fff;border:.3cqw solid #2b2b2b;border-radius:2cqw;position:relative;min-height:0;display:flex;flex-direction:column}
+.pleft{align-items:center;justify-content:center;padding:1cqw}
+.pleft .cap{font-size:1.8cqw;font-weight:700;color:#7a5a3a;height:2.6cqw}
+.pleft svg{flex:1;min-height:0;width:100%;touch-action:none}
+.pleft svg.grab{cursor:grab}
+.pair{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:.6cqw}
+.pair .pc{flex:1;display:flex;flex-direction:column;align-items:center;gap:.6cqw;min-width:0}
+.pair svg{width:100%;flex:none;max-height:21cqw}
+.pair .bd{border:.25cqw solid #2b2b2b;border-radius:999px;color:#fff;font-weight:900;font-size:1.8cqw;padding:.2cqw 1.6cqw}
+.pair .tl{font-weight:900;font-size:2.3cqw}
+.pair .ar{font-size:3.6cqw;font-weight:900}
+.pright{padding:1.6cqw 2.2cqw;gap:1.2cqw;overflow:hidden}
+.qhead{display:flex;gap:1cqw;align-items:flex-start;font-size:2.6cqw;font-weight:900;line-height:1.45}
+.qno{color:#FF9F1C;font-size:3cqw;line-height:1.2}
+.qhead .t{color:var(--min)}
+.ansrow{display:flex;gap:1cqw;align-items:center;justify-content:center;font-size:3.2cqw;font-weight:900}
+.abox{min-width:8cqw;height:6cqw;border:.3cqw dashed #2b2b2b;border-radius:1.2cqw;display:inline-grid;place-items:center;font-size:3.6cqw}
+.abox.fill{border-style:solid;background:#FFF6C9}.abox.ok{border-color:var(--ok);color:var(--ok)}
+.step{text-align:center;font-weight:900;font-size:2cqw}
+.step.h{color:var(--hour)}.step.m{color:var(--min)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:.9cqw}
+.pad button,.opt,.pbtn{border:.3cqw solid #2b2b2b;border-radius:1.4cqw;background:#fff;color:#2b2b2b;font-weight:900;box-shadow:0 .4cqw 0 #2b2b2b}
+.pad button{font-size:2.8cqw;padding:.5cqw 0}
+.opts{display:flex;flex-direction:column;gap:1.2cqw}
+.optrow{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2cqw}
+.opt{font-size:3.2cqw;padding:1cqw}
+.pad button.right,.opt.right{background:var(--ok);color:#fff}
+.pad button.wrong,.opt.wrong{background:#ffd0d0}
+.pad.dim button:not(.right),.opts.dim .opt:not(.right){opacity:.35}
+.target{text-align:center;font-size:6.5cqw;font-weight:900;color:#15805E;text-shadow:0 .3cqw 0 #c9f2df;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.brow{display:flex;gap:1.2cqw;justify-content:center;flex-wrap:wrap}
+.pbtn{font-size:2.3cqw;padding:.8cqw 1.6cqw}
+.pbtn.go{background:var(--ok);color:#fff;font-size:3.6cqw;padding:1cqw 4cqw}
+.pbtn.y{background:#FFD43B}.pbtn.b{background:#2F8FDB;color:#fff}.pbtn.p{background:#9B5DE5;color:#fff}.pbtn.r{background:#F2473A;color:#fff}
+.pbtn:disabled{opacity:.35}
+.msg{text-align:center;font-size:2.3cqw;font-weight:900;min-height:3.2cqw;color:var(--bad)}
+.msg.ok{color:var(--ok)}
+.note2{text-align:center;font-size:1.8cqw;color:#7a5a3a;font-weight:700;margin-top:auto}
+.pbot{position:absolute;left:1.8cqw;right:1.8cqw;bottom:1.2cqw;height:4.2cqw;display:flex;align-items:center;gap:1.2cqw}
+.dots{display:flex;gap:.45cqw;align-items:center;flex-wrap:wrap;max-width:58%}
+.dots i{width:1.3cqw;height:1.3cqw;border-radius:50%;border:.2cqw solid #2b2b2b;background:#fff;display:inline-block}
+.dots i.cur{background:#FF9F1C;width:2cqw;height:2cqw}
+.dots i.star{background:#FFD43B;border-radius:20%;transform:rotate(45deg) scale(.9)}
+.dots i.half{background:#ffd9a0;border-radius:20%;transform:rotate(45deg) scale(.9)}
+.pbot .pbtn{font-size:1.9cqw;padding:.4cqw 1.4cqw}
+.pbot .sp{margin-left:auto}
+.fx{position:absolute;pointer-events:none;font-weight:900;font-size:6cqw;text-shadow:0 0 .4cqw #fff,0 .3cqw 0 #2b2b2b;animation:pop 1.3s ease-out forwards;z-index:4}
+.fx.ok{color:#FFD43B}.fx.no{color:#ff5a5f;font-size:4.5cqw}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+.donecard{position:absolute;inset:14% 18%;background:#fff;border:.35cqw solid #2b2b2b;border-radius:2.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;z-index:3}
+.donecard h2{margin:0;font-size:4.4cqw;color:#E8590C}
+.donecard p{margin:0;font-size:3cqw;font-weight:900}
+.blinkH .hh,.blinkM .mh{animation:blink .45s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:.25}to{opacity:1}}
+.pmascot{position:absolute;left:.6cqw;bottom:6cqw;width:6cqw;z-index:2;pointer-events:none}
+.pmascot svg{width:100%}
+.pmascot.jump{animation:jump .6s ease-in-out 2}
+@keyframes jump{50%{transform:translateY(-2cqw)}}
+@media (max-width:760px){.app{grid-template-columns:1fr;height:auto}body{overflow:auto}:root{--bw:100%}aside{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>二年級數學<br>8 幾時幾分</h1>
+  <div class="lbl">選單元</div>
+  <button class="unit on" data-unit="8-1">8-1 幾時幾分</button>
+  <button class="unit" data-unit="8-2">8-2 經過的時間</button>
+  <div class="tip" id="unitTip">先看時針「剛剛走過」的數字，再看分針，5 個 5 個數。</div>
+  <div class="lbl">選模式</div>
+  <button class="mode on" data-mode="lesson">① 動畫教學</button>
+  <button class="mode" data-mode="practice">② 撥鐘練習</button>
+  <a class="market" data-market href="market/?from=8-1">🏮 去時鐘夜市複習</a>
+</aside>
+
+<main>
+<!-- ===== 動畫教學 ===== -->
+<section id="lessonView" class="wrap">
+  <div class="board stage" id="stage">
+    <div class="lanterns" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="scene">
+      <div class="clockwrap"><svg id="dial" viewBox="-145 -145 290 290" aria-label="時鐘"></svg></div>
+      <div class="side"><div class="card" id="card"></div><div class="qbox" id="qbox"></div></div>
+    </div>
+    <div class="mascot" id="mascot" aria-hidden="true"><svg viewBox="0 0 100 130"><line x1="50" y1="0" x2="50" y2="12" stroke="#8a6a3a" stroke-width="3"/><rect x="38" y="10" width="24" height="9" rx="3" fill="#7a4a1a"/><ellipse cx="50" cy="64" rx="42" ry="46" fill="#F2473A"/><path d="M12 50q38-10 76 0M10 78q40 10 80 0" stroke="#c22d22" stroke-width="3" fill="none"/><circle cx="36" cy="60" r="5" fill="#2b1a10"/><circle cx="64" cy="60" r="5" fill="#2b1a10"/><circle cx="38" cy="58" r="1.6" fill="#fff"/><circle cx="66" cy="58" r="1.6" fill="#fff"/><path d="M40 72q10 10 20 0" stroke="#2b1a10" stroke-width="3.5" fill="#7a1c14" stroke-linecap="round"/><circle cx="26" cy="72" r="6" fill="#ff9a8a" opacity=".7"/><circle cx="74" cy="72" r="6" fill="#ff9a8a" opacity=".7"/><rect x="40" y="106" width="20" height="8" rx="3" fill="#7a4a1a"/><path d="M44 114v14M50 114v16M56 114v14" stroke="#FFB52E" stroke-width="3"/></svg></div>
+    <div class="sub" id="sub"></div>
+    <div class="summary" id="summary">
+      <h2>今天學會了</h2>
+      <ol id="sumList"></ol>
+      <div class="endbtns" id="endbtns">
+        <button class="bigbtn-y" data-go="practice">② 換我撥撥看</button>
+        <a class="bigbtn-r" data-market href="market/?from=8-1">🏮 去時鐘夜市複習</a>
+        <button class="bigbtn-y" data-go="replay">↺ 再看一次</button>
+      </div>
+    </div>
+    <div class="cover" id="cover">
+      <button class="play" id="bigPlay">▶ 開始播放</button>
+      <button class="prac" data-go="practice">🕐 直接練習</button>
+      <p id="coverNote"></p>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button id="btnPlay">▶ 播放</button>
+    <button id="btnPrev">⏮ 上一段</button>
+    <button id="btnNext">下一段 ⏭</button>
+    <input type="range" id="seek" min="0" max="285" step="0.1" value="0" aria-label="進度">
+    <span class="time" id="time">0:00 / 0:00</span>
+    <select id="rate" aria-label="速度"><option value="0.75">0.75 倍</option><option value="1" selected>1 倍</option><option value="1.25">1.25 倍</option></select>
+    <button id="btnSub">字幕開</button>
+    <button id="btnFull">⛶ 全螢幕</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <audio id="aud" preload="auto"></audio>
+</section>
+
+<!-- ===== 撥鐘練習 ===== -->
+<section id="practiceView" class="wrap" hidden>
+  <div class="board pboard" id="pboard">
+    <div class="ptop">
+      <button class="ptab" data-p="sheet" id="tabSheet">📝 活動單</button>
+      <button class="ptab" data-p="dial">🕐 撥撥看</button>
+      <button class="ptab" data-p="teach">👩‍🏫 老師撥鐘</button>
+      <span class="unitpill">8-1 幾時幾分</span>
+    </div>
+    <div class="pbody">
+      <div class="panel pleft"><div class="cap" id="pcap"></div><svg id="pdial" viewBox="-145 -145 290 290" aria-label="練習用時鐘"></svg><div class="pair" id="ppair" hidden></div></div>
+      <div class="panel pright" id="pright"></div>
+    </div>
+    <div class="pbot" id="pbot"></div>
+    <div class="pmascot" id="pmascot" aria-hidden="true"><svg viewBox="0 0 100 130"><line x1="50" y1="0" x2="50" y2="12" stroke="#8a6a3a" stroke-width="3"/><rect x="38" y="10" width="24" height="9" rx="3" fill="#7a4a1a"/><ellipse cx="50" cy="64" rx="42" ry="46" fill="#F2473A"/><path d="M12 50q38-10 76 0M10 78q40 10 80 0" stroke="#c22d22" stroke-width="3" fill="none"/><circle cx="36" cy="60" r="5" fill="#2b1a10"/><circle cx="64" cy="60" r="5" fill="#2b1a10"/><circle cx="38" cy="58" r="1.6" fill="#fff"/><circle cx="66" cy="58" r="1.6" fill="#fff"/><path d="M40 72q10 10 20 0" stroke="#2b1a10" stroke-width="3.5" fill="#7a1c14" stroke-linecap="round"/><circle cx="26" cy="72" r="6" fill="#ff9a8a" opacity=".7"/><circle cx="74" cy="72" r="6" fill="#ff9a8a" opacity=".7"/><rect x="40" y="106" width="20" height="8" rx="3" fill="#7a4a1a"/><path d="M44 114v14M50 114v16M56 114v14" stroke="#FFB52E" stroke-width="3"/></svg></div>
+    <div id="pfx"></div>
+  </div>
+  <div class="ctrl"><button id="btnFull2">⛶ 全螢幕</button><span class="time" style="opacity:.75">分針或時針都可以用滑鼠、手指拖動；分針轉一圈，時針走一大格。</span></div>
+</section>
+</main>
+</div>
+
+<script>
+/* ================= 共用：時間與時鐘 ================= */
+const T=(h,m)=>h*60+m;
+const norm=t=>((Math.round(t)%720)+720)%720;
+const H=t=>Math.floor(norm(t)/60)||12;
+const M=t=>norm(t)%60;
+const fmt=t=>`${H(t)} 時`+(M(t)?` ${M(t)} 分`:"");
+const led=t=>`${H(t)}:${String(M(t)).padStart(2,"0")}`;
+const P=(deg,r)=>{const a=deg*Math.PI/180;return [+(r*Math.sin(a)).toFixed(2),+(-r*Math.cos(a)).toFixed(2)];};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+function buildDial(svg){
+  let s=`<circle r="106" fill="#6b4320"/><circle r="99" fill="#FFF8EA" stroke="#C98A3A" stroke-width="4"/><g class="under"></g>`;
+  for(let i=0;i<60;i++){const big=i%5===0;const [x1,y1]=P(i*6,big?83:88),[x2,y2]=P(i*6,95);
+    s+=`<line class="tk" data-i="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="${big?3.2:1.4}" stroke-linecap="round"/>`;}
+  for(let n=1;n<=12;n++){const [x,y]=P(n*30,70);s+=`<circle class="nb" data-n="${n}" cx="${x}" cy="${y}" r="12.5" fill="transparent"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="900" fill="#2b2b2b" font-family="Noto Sans TC,sans-serif">${n}</text>`;}
+  s+=`<g class="over"></g>`;
+  s+=`<g class="hh"><line y1="12" y2="-48" stroke="#E0482F" stroke-width="10" stroke-linecap="round"/></g>`;
+  s+=`<g class="mh"><line y1="16" y2="-82" stroke="#2F6FDB" stroke-width="5.5" stroke-linecap="round"/></g>`;
+  s+=`<circle r="6.5" fill="#2b2b2b"/><circle r="2.5" fill="#FFB52E"/>`;
+  svg.innerHTML=s;
+}
+function setHands(svg,t){ // t 可以是小數（動畫中）
+  const tt=((t%720)+720)%720;
+  svg.querySelector(".hh").setAttribute("transform",`rotate(${(tt/60*30).toFixed(2)})`);
+  svg.querySelector(".mh").setAttribute("transform",`rotate(${((tt%60)*6).toFixed(2)})`);
+}
+function wedge(a1,a2,r){const [x1,y1]=P(a1,r),[x2,y2]=P(a2,r);return `M0 0L${x1} ${y1}A${r} ${r} 0 ${a2-a1>180?1:0} 1 ${x2} ${y2}Z`;}
+/* o: {sector:[k], half, between:[a,b], passed:n, ticks:[i], tickNums, count:N, hl:['hour','min']} */
+function decorate(svg,o){
+  o=o||{};
+  let u="";
+  (o.sector||[]).forEach(k=>{u+=`<path d="${wedge(k*30,k*30+30,95)}" fill="#FFB52E" opacity=".38"/>`;});
+  if(o.half)u+=`<path d="${wedge(0,90,95)}" fill="#2F6FDB" opacity=".16"/><path d="${wedge(90,180,95)}" fill="#2F6FDB" opacity=".16"/>`;
+  /* 經過的時間：時針掃過的扇形、分針走過的外圈、開始時刻的淡指針 */
+  if(o.harc){const a=Math.min(o.harc[0],o.harc[1])/2,b=Math.max(o.harc[0],o.harc[1])/2;if(b-a>0.5)u+=b-a>=359?`<circle r="62" fill="#E0482F" opacity=".28"/>`:`<path d="${wedge(a,b,62)}" fill="#E0482F" opacity=".28"/>`;}
+  if(o.marc){const a=Math.min(o.marc[0],o.marc[1])*6,b=Math.max(o.marc[0],o.marc[1])*6;
+    if(b-a>=359)u+=`<circle r="102.5" fill="none" stroke="#5AB0FF" stroke-width="5.5" opacity=".9"/>`;
+    else if(b-a>0.5){const [x1,y1]=P(a,102.5),[x2,y2]=P(b,102.5);u+=`<path d="M${x1} ${y1}A102.5 102.5 0 ${b-a>180?1:0} 1 ${x2} ${y2}" fill="none" stroke="#5AB0FF" stroke-width="5.5" stroke-linecap="round" opacity=".9"/>`;}}
+  if(o.ghost!=null){const g=((o.ghost%720)+720)%720;u+=`<g opacity=".28"><line y1="0" y2="-48" stroke="#E0482F" stroke-width="10" stroke-linecap="round" transform="rotate(${g/2})"/><line y1="0" y2="-82" stroke="#2F6FDB" stroke-width="5.5" stroke-linecap="round" transform="rotate(${(g%60)*6})"/></g>`;}
+  svg.querySelector(".under").innerHTML=u;
+  svg.querySelectorAll(".nb").forEach(c=>{const n=+c.dataset.n;let f="transparent";
+    if(o.between&&o.between.includes(n))f="#FFD58A";if(o.passed===n)f="#9FE3C6";c.setAttribute("fill",f);});
+  const tk=new Set(o.ticks||[]);
+  svg.querySelectorAll(".tk").forEach(l=>{const i=+l.dataset.i,on=tk.has(i);l.setAttribute("stroke",on?"#F08C00":"#333");l.setAttribute("stroke-width",on?4.5:(i%5===0?3.2:1.4));});
+  let v="";
+  if(o.tickNums)(o.ticks||[]).forEach((i,k)=>{const [x,y]=P(i*6,104);v+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="900" fill="#FFB52E">${k+1}</text>`;});
+  if(o.count){for(let m=5;m<=o.count;m+=5){const [x,y]=P(m*6,115);v+=`<circle cx="${x}" cy="${y}" r="9.5" fill="#FFB52E"/><text x="${x}" y="${y+.5}" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="900" fill="#3a2400">${m}</text>`;}}
+  if(o.passed){const [x,y]=P(o.passed*30,133);v+=`<g transform="translate(${x} ${y})"><rect x="-21" y="-9" width="42" height="18" rx="9" fill="#1E9E74"/><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="900" fill="#fff">剛走過</text></g>`;}
+  (o.hlab||[]).forEach(([n,txt])=>{const [x,y]=P(n*30,128);v+=`<g transform="translate(${x} ${y})"><rect x="-22" y="-9.5" width="44" height="19" rx="9.5" fill="#E0482F"/><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="900" fill="#fff">${txt}</text></g>`;});
+  svg.querySelector(".over").innerHTML=v;
+  const hl=o.hl||[];
+  svg.querySelector(".hh").style.filter=hl.includes("hour")?"drop-shadow(0 0 5px #FFB52E) drop-shadow(0 0 3px #FFB52E)":"";
+  svg.querySelector(".mh").style.filter=hl.includes("min")?"drop-shadow(0 0 5px #FFB52E) drop-shadow(0 0 3px #FFB52E)":"";
+}
+
+/* 音效 */
+let ac=null;
+function tone(fs,d){d=d||.12;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;const t=ac.currentTime+i*d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d*1.8);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*2);});}catch(e){}}
+const yay=()=>tone([523,659,784]),nope=()=>tone([330,262],.15);
+
+/* ================= 動畫教學 ================= */
+/* 字幕（由旁白 SRT 產生）：[開始秒, 結束秒, 文字] */
+const CUES81=/*CUES*/[[0.1, 4.897, "小朋友好，今天我們要學會看幾時幾分。"], [4.847, 7.208, "先來複習一下。"], [7.208, 13.125, "時鐘上有兩根針，短短的是時針，長長的是分針。"], [13.125, 20.291, "分針指著12，時針指著7，這時候是7時，也可以說7點。"], [20.291, 25.916, "分針指著12，時針指著2，這時候是2時。"], [25.916, 30.0, "分針走1小格，就是經過1分鐘。"], [30.0, 32.597, "現在是7時8分。"], [32.597, 36.916, "分針再走1小格，變成7時9分。"], [36.916, 40.68, "再走1小格，就是7時10分。"], [40.68, 46.486, "鐘面上，從一個數字走到下一個數字，是1大格。"], [46.486, 50.708, "仔細看，1大格裡面有5小格。"], [50.708, 54.833, "所以分針走1大格，就是5分鐘。"], [54.833, 64.347, "分針從12開始走，我們5個5個數：5、10、15、20、25、30。"], [64.347, 71.388, "時針指在9和10中間，分針從12開始走了6大格又4小格。"], [71.388, 77.069, "6大格是30分，再多4小格，就是34分。"], [77.069, 80.138, "所以是9時34分。"], [80.138, 86.472, "時針常常不會剛好指著數字，而是停在兩個數字中間。"], [86.472, 91.208, "這時候，要看時針剛剛走過的那個數字。"], [91.208, 97.194, "時針在8和9中間，剛剛走過8，所以是8時多。"], [97.194, 108.166, "再看分針，分針指著7，5、10、15、20、25、30、35，是35分。"], [108.166, 112.0, "合起來，就是8時35分。"], [112.0, 113.777, "小心喔！"], [113.777, 120.986, "這個時鐘的時針很靠近1，可是還沒走到1，剛剛走過的是12。"], [120.986, 124.319, "分針指著10，是50分。"], [124.319, 128.944, "所以是12時50分，不是1時50分。"], [128.944, 134.791, "分針從12走到6，剛好走了半圈，就是30分。"], [134.791, 139.361, "這時候時針會停在兩個數字的正中間。"], [139.361, 147.625, "時針在4和5的正中間，分針指著6，是4時30分，也可以說4點半。"], [147.625, 150.861, "現在是11時55分。"], [150.861, 155.152, "分針再走5小格，就是經過5分鐘。"], [155.152, 160.986, "分針回到12，時針也走到12，變成12時。"], [160.986, 163.958, "現在是5時59分。"], [163.958, 167.875, "分針再走1小格，到了6時。"], [167.875, 171.472, "再走2小格，是6時2分。"], [171.472, 177.291, "所以分針走3小格，經過3分鐘，是6時2分。"], [177.291, 181.152, "看這個時鐘，是9時58分。"], [181.152, 186.319, "分針快要走到12了，時針也快要走到10了。"], [186.319, 190.305, "所以我們可以說，快要10時了。"], [190.305, 193.958, "再看這個時鐘，是1時3分。"], [193.958, 199.222, "剛剛過了1時一點點，我們可以說，是1時多。"], [199.222, 201.402, "換你試試看！"], [201.402, 207.333, "時針在2和3中間，分針指著5，是幾時幾分呢？"], [207.333, 209.111, "答對了嗎？"], [209.111, 211.777, "是2時25分。"], [211.777, 213.638, "下一題。"], [213.638, 219.208, "時針剛剛走過5，分針指著2，是幾時幾分呢？"], [219.208, 221.375, "是5時10分。"], [221.375, 225.902, "分針指著2，是10分，不是2分喔。"], [225.902, 227.916, "再來一題。"], [227.916, 236.236, "時針在6和7中間，分針從12開始走了5大格又2小格，是幾時幾分呢？"], [236.236, 243.888, "5大格是25分，再多2小格是27分，所以是6時27分。"], [243.888, 245.93, "最後一題。"], [245.93, 250.625, "11時57分，可以說是快要幾時呢？"], [250.625, 253.18, "是快要12時。"], [253.18, 255.708, "今天我們學會了："], [255.708, 261.486, "第一，分針走1小格是1分鐘，走1大格是5分鐘。"], [261.486, 266.805, "第二，看幾時，要看時針剛剛走過的數字。"], [266.805, 272.805, "第三，分針指著6，是30分，也可以說幾點半。"], [272.805, 280.736, "第四，分針快到12，可以說快要幾時；剛過整點，可以說幾時多。"], [280.736, 284.972, "接下來，換你自己撥撥看時鐘吧！"]];
+const SEGS81=[["1 整點",0,"#F08C00"],["2 一分鐘",5,"#2F8FDB"],["3 大格和小格",9,"#8E5BD9"],["4 先看時針",16,"#1E9E74"],["5 幾點半",25,"#E8590C"],["6 走過整點",28,"#D6336C"],["7 快要幾時",35,"#1C7ED6"],["8 換你試試",40,"#F2473A"],["9 今天學會了",54,"#2F9E44"]];
+const rg=(a,b,s)=>{const r=[];for(let x=a;x<=b;x+=(s||1))r.push(x);return r;};
+const hs=(a,b)=>`<span class="h">${a}</span> 時 <span class="m">${b}</span> 分`;
+/* 每一句字幕對應的畫面。t：時鐘時刻；steps：在這句裡一格一格走（a～b 是這句的時間比例）；card：右邊字卡 */
+const SC81=[
+/*0*/{t:T(10,10),card:"今天學：幾時幾分"},
+/*1*/{card:"先來複習"},
+/*2*/{hl:["hour","min"],card:'<span><span class="h">短短的是時針</span><br><span class="m">長長的是分針</span></span>'},
+/*3*/{t:T(7,0),hl:["hour"],between:[7],card:"7 時（7 點）"},
+/*4*/{t:T(2,0),hl:["hour"],between:[2],card:"2 時"},
+/*5*/{t:T(12,0),steps:{seq:[720,721],a:.35,b:.55},hl:["min"],ticks:[1],card:"1 小格 = 1 分鐘"},
+/*6*/{t:T(7,8),ticks:[8],card:hs(7,8)},
+/*7*/{steps:{seq:[428,429],a:.3,b:.45},ticks:[9],card:hs(7,9)},
+/*8*/{steps:{seq:[429,430],a:.25,b:.4},ticks:[10],card:hs(7,10)},
+/*9*/{t:T(12,0),sector:[0],card:"1 大格"},
+/*10*/{sector:[0],ticks:[1,2,3,4,5],tickNums:true,card:"1 大格 = 5 小格"},
+/*11*/{steps:{seq:[720,725],a:.35,b:.55},sector:[0],hl:["min"],card:"1 大格 = 5 分鐘"},
+/*12*/{steps:{seq:rg(720,750,5),a:.4,b:.97},hl:["min"],count:"follow",card:"5、10、15、20、25、30"},
+/*13*/{steps:{seq:rg(540,570,5).concat([571,572,573,574]),a:.45,b:.97},between:[9,10],count:"follow",card:"6 大格又 4 小格"},
+/*14*/{t:T(9,34),count:30,ticks:[31,32,33,34],card:"30 分再多 4 小格 = 34 分"},
+/*15*/{t:T(9,34),count:30,card:hs(9,34)},
+/*16*/{t:T(8,35),hl:["hour"],between:[8,9],card:"時針停在兩個數字中間"},
+/*17*/{hl:["hour"],passed:8,card:"看時針「剛剛走過」的數字"},
+/*18*/{hl:["hour"],passed:8,card:'<span class="h">8 時多</span>'},
+/*19*/{hl:["min"],count:{upto:35,a:.3,b:.88},card:'<span class="m">35 分</span>'},
+/*20*/{count:35,card:hs(8,35)},
+/*21*/{t:T(12,50),card:"⚠️ 小心喔！"},
+/*22*/{hl:["hour"],passed:12,between:[1],card:"很靠近 1，可是還沒走到 1"},
+/*23*/{hl:["min"],count:50,card:'<span class="m">50 分</span>'},
+/*24*/{passed:12,card:'<span><span class="ok">12 時 50 分 ✔</span><br><span class="no">1 時 50 分</span></span>'},
+/*25*/{steps:{seq:rg(240,270,1),a:.15,b:.7},half:true,hl:["min"],card:"走半圈 = 30 分"},
+/*26*/{t:T(4,30),hl:["hour"],between:[4,5],card:"時針停在 4 和 5 的正中間"},
+/*27*/{between:[4,5],card:'<span>4 時 30 分<br>＝ 4 點半</span>'},
+/*28*/{t:T(11,55),card:hs(11,55)},
+/*29*/{steps:{seq:rg(715,720,1),a:.35,b:.95},hl:["min"],ticks:[56,57,58,59,0],card:"走 5 小格 = 5 分鐘"},
+/*30*/{t:720,hl:["hour","min"],card:"12 時"},
+/*31*/{t:T(5,59),card:hs(5,59)},
+/*32*/{steps:{seq:[359,360],a:.3,b:.5},card:"6 時"},
+/*33*/{steps:{seq:[360,361,362],a:.25,b:.55},ticks:[1,2],card:hs(6,2)},
+/*34*/{t:T(6,2),card:"走 3 小格 = 3 分鐘<br>→ 6 時 2 分"},
+/*35*/{t:T(9,58),card:hs(9,58)},
+/*36*/{hl:["hour","min"],between:[10],card:"分針快到 12<br>時針快到 10"},
+/*37*/{between:[10],card:"快要 10 時"},
+/*38*/{t:T(1,3),card:hs(1,3)},
+/*39*/{hl:["hour"],passed:1,card:"1 時多"},
+/*40*/{t:T(12,0),card:"換你試試！"},
+/*41*/{t:T(2,25),q:{ch:["2 時 25 分","3 時 25 分","2 時 5 分"],ans:0},card:"是幾時幾分？"},
+/*42*/{card:"答對了嗎？"},
+/*43*/{passed:2,count:25,card:hs(2,25)},
+/*44*/{card:"下一題"},
+/*45*/{t:T(5,10),q:{ch:["2 時 25 分","5 時 10 分","5 時 2 分"],ans:1},card:"是幾時幾分？"},
+/*46*/{passed:5,count:10,card:hs(5,10)},
+/*47*/{hl:["min"],count:10,card:'指著 2 是 <span class="ok">10 分</span><br>不是 <span class="no">2 分</span>'},
+/*48*/{card:"再來一題"},
+/*49*/{t:T(6,27),between:[6,7],q:{ch:["7 時 27 分","6 時 52 分","6 時 27 分"],ans:2},card:"5 大格又 2 小格"},
+/*50*/{count:25,ticks:[26,27],card:"25 分再多 2 小格 = 27 分<br>→ 6 時 27 分"},
+/*51*/{card:"最後一題"},
+/*52*/{t:T(11,57),q:{ch:["快要 11 時","快要 12 時"],ans:1},card:"11 時 57 分<br>可以說是快要幾時？"},
+/*53*/{card:"快要 12 時"},
+/*54*/{sum:0},{sum:1},{sum:2},{sum:3},{sum:4},
+/*59*/{sum:4,end:true}
+];
+/* 累積：時刻、字卡會延續到下一句 */
+function accum(SC){let t=T(12,0),c="";SC.forEach(s=>{if(s.steps){s.t0=s.steps.seq[0];t=s.steps.seq[s.steps.seq.length-1];}else if(s.t!=null)t=s.t;s.tEnd=t;if(s.card!=null)c=s.card;s.cardC=c;});}
+accum(SC81);
+
+/* ---------- 8-2 點數經過的時間 ---------- */
+const CUES82=[[0.1, 5.272, "小朋友好，今天我們要學會點數經過的時間。"], [5.222, 11.75, "先看分針，分針從12出發，走一大圈，又回到12。"], [11.75, 15.958, "分針走一圈，時針就走1大格。"], [15.958, 19.319, "這段時間，就是1小時。"], [19.319, 24.43, "小靜從下午3時到下午4時在圖書館看書。"], [24.43, 31.236, "時針從3走到4，走了1大格，所以小靜看書看了1小時。"], [31.236, 35.819, "經過幾小時，就數時針走了幾大格。"], [35.819, 41.166, "哥哥上午7時去騎腳踏車，上午10時回到家。"], [41.166, 50.111, "時針從7走到8，是1小時；走到9，是2小時；走到10，是3小時。"], [50.111, 55.263, "時針走了3大格，所以哥哥共花了3小時。"], [55.263, 60.0, "如果分針只走半圈，從12走到6呢？"], [60.0, 69.0, "我們5個5個數：5、10、15、20、25、30，就是30分鐘。"], [69.0, 74.805, "親子臺下午7時開始播卡通，30分鐘後播完。"], [74.805, 80.25, "分針從12走到6，時針還停在7和8中間。"], [80.25, 86.666, "所以卡通在下午7時30分播完，也可以說下午7點半。"], [86.666, 91.097, "開始的時刻不是整點，也可以這樣數。"], [91.097, 96.444, "午休從下午1時30分開始，1小時後結束。"], [96.444, 101.347, "分針從6出發，走一大圈，又回到6。"], [101.347, 107.708, "時針從1和2中間，走到2和3中間，走了1大格。"], [107.708, 111.888, "所以午休在下午2時30分結束。"], [111.888, 117.763, "經過1小時，分針的位置不變，時針多走1大格。"], [117.763, 124.888, "特賣會限時1小時，到下午4時20分結束，什麼時候開始呢？"], [124.888, 127.194, "這次要往回數。"], [127.194, 133.194, "分針倒著走一大圈，回到4，時針往回走1大格。"], [133.194, 138.305, "4時20分的1小時前，就是3時20分。"], [138.305, 142.722, "所以特賣會在下午3時20分開始。"], [142.722, 144.902, "換你試試看！"], [144.902, 151.611, "祥祥下午4時去補習，下午6時回到家，共花了幾小時？"], [151.611, 156.916, "時針從4走到5，再走到6，走了2大格。"], [156.916, 159.472, "所以是2小時。"], [159.472, 161.333, "下一題。"], [161.333, 168.638, "阿中上午9時開始拼拼圖，30分鐘後拼完，是上午幾時幾分？"], [168.638, 172.958, "分針從12走到6，是30分鐘。"], [172.958, 176.194, "所以是上午9時30分。"], [176.194, 178.236, "最後一題。"], [178.236, 185.791, "貝貝下午6時45分開始做實驗，2小時後結束，是幾時幾分？"], [185.791, 191.097, "分針走兩圈，又回到9，時針從6走到8。"], [191.097, 194.555, "所以是下午8時45分。"], [194.555, 197.083, "今天我們學會了："], [197.083, 203.444, "第一，分針走一圈，時針走1大格，就是經過1小時。"], [203.444, 208.888, "第二，經過幾小時，就數時針走了幾大格。"], [208.888, 215.013, "第三，分針從12走到6，走半圈，是30分鐘。"], [215.013, 221.736, "第四，知道結束的時刻，也可以往回數，找出開始的時刻。"], [221.736, 225.972, "接下來，換你自己撥撥看時鐘吧！"]];
+const SEGS82=[["1 一小時",0,"#F08C00"],["2 幾小時",6,"#2F8FDB"],["3 三十分鐘",10,"#8E5BD9"],["4 不是整點開始",15,"#1E9E74"],["5 往回數",21,"#E8590C"],["6 換你試試",26,"#F2473A"],["7 今天學會了",38,"#2F9E44"]];
+const rd=(a,b,s)=>{const r=[];for(let x=a;x>=b;x-=(s||1))r.push(x);return r;};
+const okS=s=>`<span class="ok">${s}</span>`;
+/* track：開始時刻（畫出淡指針、時針扇形、分針外圈）；hlab:"follow"：標出 1 小時、2 小時… */
+const SC82=[
+/*0*/{t:T(12,0),card:"今天學：經過的時間"},
+/*1*/{steps:{seq:rg(720,780,2),a:.3,b:.95},track:720,hl:["min"],card:"分針走一大圈"},
+/*2*/{track:720,hl:["hour"],card:"分針走一圈<br>時針走 1 大格"},
+/*3*/{track:720,hlab:"follow",card:okS("＝ 1 小時")},
+/*4*/{t:T(3,0),card:"下午 3 時 → 下午 4 時"},
+/*5*/{steps:{seq:rg(180,240,2),a:.1,b:.55},track:180,hlab:"follow",hl:["hour"],card:'時針 3 → 4<br>1 大格 ＝ '+okS("1 小時")},
+/*6*/{t:T(7,0),card:"經過幾小時？<br>數時針走了幾大格"},
+/*7*/{t:T(7,0),card:"上午 7 時 → 上午 10 時"},
+/*8*/{steps:{seq:rg(420,600,3),a:.08,b:.95},track:420,hlab:"follow",hl:["hour"],card:"1 小時、2 小時、3 小時"},
+/*9*/{track:420,hlab:"follow",card:"走了 3 大格<br>"+okS("3 小時")},
+/*10*/{t:T(12,0),card:"分針只走半圈？"},
+/*11*/{steps:{seq:rg(720,750,1),a:.3,b:.95},half:true,hl:["min"],count:"follow",card:"5、10、15、20、25、30"},
+/*12*/{t:T(7,0),card:"下午 7 時開始<br>30 分鐘後播完"},
+/*13*/{steps:{seq:rg(420,450,1),a:.08,b:.5},track:420,count:"follow",between:[7,8],card:"分針 12 → 6<br>時針在 7 和 8 中間"},
+/*14*/{track:420,count:30,card:"下午 7 時 30 分<br>＝ "+okS("下午 7 點半")},
+/*15*/{t:T(1,30),card:"開始的時刻<br>不是整點"},
+/*16*/{t:T(1,30),card:"下午 1 時 30 分開始<br>1 小時後結束"},
+/*17*/{steps:{seq:rg(90,150,2),a:.15,b:.85},track:90,hl:["min"],card:"分針 6 → 走一圈 → 6"},
+/*18*/{track:90,hl:["hour"],card:"時針走了 1 大格"},
+/*19*/{track:90,card:okS("下午 2 時 30 分")},
+/*20*/{track:90,hl:["hour","min"],card:"分針位置不變<br>時針多走 1 大格"},
+/*21*/{t:T(4,20),card:"下午 4 時 20 分結束<br>什麼時候開始？"},
+/*22*/{t:T(4,20),card:"往回數 ⟲"},
+/*23*/{steps:{seq:rd(260,200,2),a:.1,b:.75},track:260,hlab:"follow",hl:["hour","min"],card:"倒著走一圈<br>時針往回 1 大格"},
+/*24*/{track:260,hlab:"follow",card:"4 時 20 分的 1 小時前<br>＝ 3 時 20 分"},
+/*25*/{track:260,card:okS("下午 3 時 20 分開始")},
+/*26*/{t:T(12,0),card:"換你試試！"},
+/*27*/{t:T(4,0),q:{ch:["1 小時","2 小時","6 小時"],ans:1},card:"下午 4 時 → 下午 6 時<br>共花了幾小時？"},
+/*28*/{steps:{seq:rg(240,360,3),a:.05,b:.8},track:240,hlab:"follow",hl:["hour"],card:"時針 4 → 5 → 6"},
+/*29*/{track:240,hlab:"follow",card:okS("2 小時")},
+/*30*/{t:T(9,0),card:"下一題"},
+/*31*/{t:T(9,0),q:{ch:["上午 9 時 30 分","上午 10 時","上午 9 時 3 分"],ans:0},card:"上午 9 時開始<br>30 分鐘後是幾時幾分？"},
+/*32*/{steps:{seq:rg(540,570,1),a:.1,b:.6},track:540,count:"follow",card:"分針 12 → 6<br>30 分鐘"},
+/*33*/{track:540,count:30,card:okS("上午 9 時 30 分")},
+/*34*/{t:T(6,45),card:"最後一題"},
+/*35*/{t:T(6,45),q:{ch:["下午 7 時 45 分","下午 8 時 45 分","下午 8 時 9 分"],ans:1},card:"下午 6 時 45 分開始<br>2 小時後是幾時幾分？"},
+/*36*/{steps:{seq:rg(405,525,3),a:.05,b:.8},track:405,hlab:"follow",card:"分針走兩圈<br>時針 6 → 8"},
+/*37*/{track:405,hlab:"follow",card:okS("下午 8 時 45 分")},
+/*38*/{sum:0},{sum:1},{sum:2},{sum:3},{sum:4},
+/*43*/{sum:4,end:true}
+];
+accum(SC82);
+const UNITS={
+ "8-1":{name:"8-1 幾時幾分",cues:CUES81,segs:SEGS81,sc:SC81,audio:"audio/8-1.mp3",tip:"先看時針「剛剛走過」的數字，再看分針，5 個 5 個數。",
+   sum:["分針走 1 小格是 1 分鐘，走 1 大格是 5 分鐘。","看幾時，要看時針「剛剛走過」的數字。","分針指著 6，是 30 分，也可以說幾點半。","分針快到 12，說「快要幾時」；剛過整點，說「幾時多」。"]},
+ "8-2":{name:"8-2 經過的時間",cues:CUES82,segs:SEGS82,sc:SC82,audio:"audio/8-2.mp3",tip:"分針走一圈，時針走一大格，就是經過 1 小時。",
+   sum:["分針走一圈，時針走 1 大格，就是經過 1 小時。","經過幾小時，就數時針走了幾大格。","分針從 12 走到 6，走半圈，是 30 分鐘。","知道結束的時刻，也可以往回數，找出開始的時刻。"]}
+};
+let UNIT="8-1",CUES=CUES81,SEGS=SEGS81,SC=SC81;
+
+
+const aud=document.getElementById("aud"),dial=document.getElementById("dial");
+/* 先把音檔整個載入，跳段、拖進度才不受伺服器限制 */
+let pendingStart=null,audioToken=0;
+aud.addEventListener("loadedmetadata",()=>{if(pendingStart!=null){aud.currentTime=pendingStart;pendingStart=null;}});
+function loadAudio(src){const tok=++audioToken;pendingStart=null;aud.removeAttribute("src");aud.load();
+  if(location.protocol.startsWith("http"))fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{if(tok===audioToken)aud.src=URL.createObjectURL(b);}).catch(()=>{if(tok===audioToken)aud.src=src;});
+  else aud.src=src;}
+buildDial(dial);
+const $=id=>document.getElementById(id);
+let cur=-2,disp=null,lastDecor="",qDone={},cd=null,showSub=true,lastFrame=performance.now(),qPicked={};
+
+function cueAt(ct){let i=-1;for(let k=0;k<CUES.length;k++){if(ct>=CUES[k][0]-0.02)i=k;else break;}return i;}
+function clockAt(i,ct){if(i<0)return SC[0].t;const s=SC[i];if(s.steps){const c=CUES[i],st=s.steps,seq=st.seq,f=(ct-c[0])/(c[1]-c[0]);if(f<st.a)return seq[0];const k=Math.min(seq.length-1,Math.floor((f-st.a)/(st.b-st.a)*(seq.length-1))+1);return seq[k];}return s.tEnd;}
+function hlabs(t0,t1){const n=Math.floor(Math.abs(t1-t0)/60+1e-6),sg=t1>=t0?1:-1,r=[];for(let k=1;k<=n;k++)r.push([H(t0+sg*k*60),k+" 小時"]);return r;}
+function decorAt(i,ct,clk){if(i<0)return {};const s=SC[i];const o={sector:s.sector,half:s.half,between:s.between,passed:s.passed,ticks:s.ticks,tickNums:s.tickNums,hl:s.hl};
+  if(s.count==="follow"&&s.steps)o.count=Math.floor((clk-s.steps.seq[0])/5)*5;
+  else if(typeof s.count==="number")o.count=s.count;
+  if(s.track!=null){o.ghost=s.track;o.harc=[s.track,clk];o.marc=[s.track,clk];if(s.hlab==="follow")o.hlab=hlabs(s.track,clk);}
+  else if(s.count&&s.count.upto){const c=CUES[i],f=(ct-c[0])/(c[1]-c[0]),n=s.count.upto/5;o.count=f<s.count.a?0:Math.min(n,Math.floor((f-s.count.a)/(s.count.b-s.count.a)*n)+1)*5;}
+  return o;}
+
+function renderCue(i){
+  const s=i>=0?SC[i]:SC[0];
+  $("card").innerHTML=s.sum!=null?"":s.cardC;
+  $("sub").textContent=showSub&&i>=0?CUES[i][2]:"";
+  const sm=$("summary");
+  if(s.sum!=null){sm.classList.add("show");sm.querySelectorAll("li").forEach((li,k)=>li.classList.toggle("on",k<s.sum||(k===s.sum&&s.sum<4)));if(s.sum>=4)sm.querySelectorAll("li").forEach(li=>li.classList.add("on"));}
+  else sm.classList.remove("show");
+  $("endbtns").classList.toggle("show",!!s.end);
+  renderQ(i);
+  const seg=segOf(i);document.querySelectorAll("#chips button").forEach((b,k)=>b.classList.toggle("on",k===seg));
+}
+function renderQ(i){
+  const box=$("qbox");box.innerHTML="";
+  /* 題目句、以及接著的「答對了嗎」都顯示選項 */
+  let qi=-1;for(let k=i;k>=0&&k>=i-2;k--){if(SC[k]&&SC[k].q){qi=k;break;}}
+  if(qi<0||(qi!==i&&SC[i].card!=null&&i>qi+1))return;
+  const q=SC[qi].q,picked=qPicked[qi];
+  q.ch.forEach((c,k)=>{const b=document.createElement("button");b.textContent=c;
+    const revealed=qDone[qi]&&i>qi;
+    if(picked!=null&&k===picked)b.className=k===q.ans?"right":"wrong";
+    if(revealed&&k===q.ans)b.className="right";
+    b.onclick=()=>{if(qPicked[qi]!=null)return;qPicked[qi]=k;k===q.ans?yay():nope();renderQ(cur);if(cd)drawCd();};
+    box.appendChild(b);});
+  if(cd&&cd.i===qi){const d=document.createElement("div");d.className="cd";d.id="cdBox";box.appendChild(d);drawCd();}
+}
+function drawCd(){const d=$("cdBox");if(!d||!cd)return;d.innerHTML=`<b>${Math.ceil(cd.left)}</b> 想一想…${qPicked[cd.i]!=null?(qPicked[cd.i]===SC[cd.i].q.ans?' <span style="color:#9FE3C6">答對了！</span>':' <span style="color:#FFB3A8">再想想看</span>'):""}<button class="pbtn small" id="cdGo">好了，看答案 ▶</button>`;$("cdGo").onclick=finishCd;}
+function startCd(i){aud.pause();cd={i,left:8,paused:false};renderQ(cur);setPlayLabel();}
+function finishCd(){if(!cd)return;qDone[cd.i]=true;cd=null;play();}
+function segOf(i){let s=0;SEGS.forEach((g,k)=>{if(i>=g[1])s=k;});return s;}
+
+/* 夜市共用進度。只記實際播放越過的段尾，拖曳與跳段不補登。 */
+function markSeen(n){
+  const key="clock-lesson-v1-shared";
+  try{
+    let data;
+    try{data=JSON.parse(localStorage.getItem(key));}catch(e){data=null;}
+    if(!data||typeof data!=="object"||Array.isArray(data))data={};
+    if(!data.lesson||typeof data.lesson!=="object"||Array.isArray(data.lesson))data.lesson={};
+    const old=data.lesson[UNIT]?.seen;
+    const seen=new Set(Array.isArray(old)?old.filter(k=>Number.isInteger(k)&&k>0&&k<=SEGS.length):[]);
+    if(seen.has(n))return;
+    seen.add(n);
+    data.lesson[UNIT]={seen:[...seen].sort((a,b)=>a-b)};
+    data.updated=new Date().toISOString();
+    localStorage.setItem(key,JSON.stringify(data));
+  }catch(e){/* 瀏覽器限制儲存時仍可繼續播放。 */}
+}
+function recordPlayback(start,end){
+  if(start==null||end<=start||aud.seeking||seeking)return;
+  for(let k=0;k<SEGS.length;k++){
+    const last=(SEGS[k+1]?.[1]??CUES.length)-1;
+    const stop=CUES[last][1];
+    if(start<stop&&end>=stop)markSeen(k+1);
+  }
+}
+
+/* 兩個入口隨單元更新。由夜市來回看時，優先回到原題。 */
+const sourceStall=new URLSearchParams(location.search).get("back");
+const returning=["fish","ring","balloon","cake","food","watch"].includes(sourceStall)||/^learn[0-5]$/.test(sourceStall);
+const firstHash=location.hash;
+let directReturn=returning&&history.length>1&&document.referrer.split("?")[0]===new URL("market/",location.href).href;
+window.addEventListener("hashchange",()=>{directReturn=false;});
+function marketLinks(){
+  document.querySelectorAll("a[data-market]").forEach(a=>{
+    a.href="market/?from="+UNIT+(returning?"&back="+sourceStall:"");
+    if(returning){
+      a.textContent="🏮 回到夜市";
+      a.onclick=e=>{
+        if(directReturn&&location.hash===firstHash&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+          e.preventDefault();history.back();
+        }
+      };
+    }
+  });
+}
+
+function frame(now){
+  const dt=Math.min(.1,(now-lastFrame)/1000);lastFrame=now;
+  /* 畫面更新慢時（平板、背景分頁）也不要跳過題目：播放中越過題目句結尾，就退回題目停下來 */
+  if(!aud.paused&&prevCt!=null&&aud.currentTime>prevCt){const c0=prevCt,c1=aud.currentTime;
+    for(let k=0;k<CUES.length;k++){if(SC[k]&&SC[k].q&&!qDone[k]&&CUES[k][1]-0.08>c0&&CUES[k][1]-0.08<=c1&&c1>CUES[k][1]+0.15){aud.currentTime=CUES[k][1]-0.05;break;}}}
+  if(!aud.paused)recordPlayback(prevCt,aud.currentTime);
+  prevCt=aud.currentTime;
+  const ct=aud.currentTime,i=cueAt(ct);
+  if(i!==cur){cur=i;renderCue(i);}
+  const tgt=clockAt(i,ct);
+  if(disp==null||Math.abs(tgt-disp)>90){if(disp!=null){dial.classList.add("fade");setTimeout(()=>dial.classList.remove("fade"),220);}disp=tgt;}
+  else disp+=(tgt-disp)*Math.min(1,dt*7);
+  if(Math.abs(tgt-disp)<0.01)disp=tgt;
+  setHands(dial,disp);
+  const dec=decorAt(i,ct,tgt),key=JSON.stringify(dec);if(key!==lastDecor){lastDecor=key;decorate(dial,dec);}
+  /* 題目句結束 → 停下來倒數 */
+  if(!aud.paused&&i>=0&&SC[i].q&&!qDone[i]&&ct>=CUES[i][1]-0.08)startCd(i);
+  if(cd&&!cd.paused){cd.left-=dt*aud.playbackRate;if(cd.left<=0)finishCd();else{const b=document.querySelector("#cdBox b");if(b)b.textContent=Math.ceil(cd.left);}}
+  $("mascot").classList.toggle("talk",!aud.paused);
+  if(!seeking){$("seek").value=ct;}
+  $("time").textContent=`${mmss(ct)} / ${mmss(aud.duration||CUES.length&&CUES[CUES.length-1][1]||0)}`;
+  requestAnimationFrame(frame);
+}
+const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+function setPlayLabel(){$("btnPlay").textContent=(aud.paused&&!(cd&&!cd.paused))?"▶ 播放":"⏸ 暫停";}
+let prevCt=null;
+function jump(sec){cd=null;sec=Math.max(0,sec);prevCt=null;if(aud.readyState<1)pendingStart=sec;else aud.currentTime=sec;Object.keys(qDone).forEach(k=>{if(CUES[k][1]>sec)delete qDone[k];});Object.keys(qPicked).forEach(k=>{if(CUES[k][0]>=sec)delete qPicked[k];});cur=-2;setPlayLabel();}
+let wantPlay=false;
+aud.addEventListener("loadedmetadata",()=>{if(wantPlay){wantPlay=false;aud.play().catch(()=>{});}});
+function play(){$("cover").style.display="none";if(aud.readyState<1){wantPlay=true;return;}aud.play().catch(()=>{});setPlayLabel();}
+let seeking=false;
+$("seek").addEventListener("input",e=>{seeking=true;jump(+e.target.value);});
+$("seek").addEventListener("change",()=>{seeking=false;});
+$("bigPlay").onclick=play;
+$("btnPlay").onclick=()=>{$("cover").style.display="none";
+  if(cd){cd.paused=!cd.paused;setPlayLabel();$("btnPlay").textContent=cd.paused?"▶ 繼續倒數":"⏸ 暫停";return;}
+  if(aud.paused)play();else aud.pause();setPlayLabel();};
+aud.addEventListener("play",setPlayLabel);aud.addEventListener("pause",setPlayLabel);
+aud.addEventListener("ended",()=>{if(aud.ended)markSeen(SEGS.length);setPlayLabel();});
+$("btnPrev").onclick=()=>{const s=segOf(cur);const ct=aud.currentTime;const st=CUES[SEGS[s][1]][0];jump(ct-st>2||s===0?st:CUES[SEGS[s-1][1]][0]);};
+$("btnNext").onclick=()=>{const s=segOf(cur);if(s<SEGS.length-1)jump(CUES[SEGS[s+1][1]][0]);};
+$("rate").onchange=e=>{aud.defaultPlaybackRate=aud.playbackRate=+e.target.value;};
+$("btnSub").onclick=e=>{showSub=!showSub;e.target.textContent=showSub?"字幕開":"字幕關";cur=-2;};
+$("btnFull").onclick=()=>{const el=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen();};
+function buildChips(){$("chips").innerHTML="";SEGS.forEach((g,k)=>{const b=document.createElement("button");b.textContent=g[0];b.style.background=g[2];b.onclick=()=>{$("cover").style.display="none";jump(CUES[g[1]][0]);if(aud.paused)play();};$("chips").appendChild(b);});}
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!$("lessonView").hidden&&e.target.tagName!=="INPUT"){e.preventDefault();$("btnPlay").click();}});
+requestAnimationFrame(frame);
+
+/* ================= 撥鐘練習 ================= */
+const pdial=$("pdial");buildDial(pdial);
+const CNUM="零一二三四五六七八九";
+function cn(n){if(n<10)return CNUM[n];if(n===10)return "十";if(n<20)return "十"+CNUM[n%10];return CNUM[Math.floor(n/10)]+"十"+(n%10?CNUM[n%10]:"");}
+const sayT=t=>cn(H(t))+"時"+(M(t)?cn(M(t))+"分":"");
+const strip=h=>String(h).replace(/<[^>]+>/g,"");
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+/* 語音（瀏覽器內建朗讀） */
+let voice=null,lastSay="";
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;}catch(e){}}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function say(text){if(text)lastSay=text;if(!("speechSynthesis" in window)||!lastSay)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(lastSay);u.lang="zh-TW";if(voice)u.voice=voice;u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+const PRAISE=["答對了！","好厲害！","你看得好清楚！","太棒了！","就是這樣！"];
+function fx(kind,text,el){const b=$("pboard").getBoundingClientRect();let x=b.width*.27,y=b.height*.52;
+  if(el){const r=el.getBoundingClientRect();x=r.left-b.left+r.width/2;y=r.top-b.top+r.height/2;}
+  const d=document.createElement("div");d.className="fx "+kind;d.textContent=text;d.style.left=x+"px";d.style.top=y+"px";$("pfx").appendChild(d);setTimeout(()=>d.remove(),1400);
+  if(kind==="ok"){const m=$("pmascot");m.classList.remove("jump");void m.offsetWidth;m.classList.add("jump");}}
+const fanfare=()=>tone([523,659,784,1047],.14),tick=()=>tone([1200],.03);
+
+/* ---- 可拖動的時鐘 ---- */
+let pt=T(12,0),drag=null,canDrag=false,PM="sheet",pdeco={};
+function pClock(){setHands(pdial,pt);decorate(pdial,typeof pdeco==="function"?pdeco():pdeco);pdial.classList.toggle("grab",canDrag);
+  pdial.classList.toggle("blinkH",!!pdeco.blinkH);pdial.classList.toggle("blinkM",!!pdeco.blinkM);}
+function ptrAngle(e){const r=pdial.getBoundingClientRect(),s=Math.min(r.width,r.height),ox=r.left+(r.width-s)/2,oy=r.top+(r.height-s)/2;
+  const x=(e.clientX-ox)/s*290-145,y=(e.clientY-oy)/s*290-145;let a=Math.atan2(x,-y)*180/Math.PI;if(a<0)a+=360;return {a,d:Math.hypot(x,y)};}
+const adist=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d);};
+pdial.addEventListener("pointerdown",e=>{if(!canDrag)return;const {a,d}=ptrAngle(e);if(d>112)return;const n=norm(pt),ha=n/60*30,ma=(n%60)*6;
+  const dh=adist(a,ha),dm=adist(a,ma);drag=(dh<28&&dm<28)?(d<58?"h":"m"):(dh<dm?"h":"m");
+  pdial.setPointerCapture(e.pointerId);moveTo(a);e.preventDefault();});
+pdial.addEventListener("pointermove",e=>{if(drag)moveTo(ptrAngle(e).a);});
+const endDrag=()=>{drag=null;};
+pdial.addEventListener("pointerup",endDrag);pdial.addEventListener("pointercancel",endDrag);
+function moveTo(a){const before=pt;
+  if(drag==="m"){const m=Math.round(a/6)%60;let d=m-M(pt);if(d>30)d-=60;if(d<-30)d+=60;pt+=d;}
+  else{const base=Math.round(a/30*60);let best=base,bd=1e9;for(let k=-2;k<=2;k++){const c=base+k*720,dd=Math.abs(c-pt);if(dd<bd){bd=dd;best=c;}}pt=best;}
+  if(Math.floor(pt/5)!==Math.floor(before/5))tick();
+  pClock();if(PM==="teach")teachShow();}
+let animId=0,animTarget=null;
+const animBy=(d,ms)=>animTo((animTarget!=null?animTarget:pt)+d,ms);
+function animTo(target,ms){const id=++animId;animTarget=target;return new Promise(res=>{const from=pt,t0=performance.now();ms=ms||700;let lastT=from;
+  (function st(n){if(id!==animId)return res();const f=Math.min(1,(n-t0)/ms),e=1-Math.pow(1-f,3);pt=Math.round(from+(target-from)*e);if(Math.floor(pt/5)!==Math.floor(lastT/5))tick();lastT=pt;pClock();if(PM==="teach")teachShow();if(f<1)requestAnimationFrame(st);else{pt=target;animTarget=null;pClock();if(PM==="teach")teachShow();res();}})(t0);});}
+
+/* ---- 共用：下方列、完成卡 ---- */
+function dotsHTML(n,cur,log){let s="";for(let i=0;i<n;i++){s+=`<i class="${log[i]===true?"star":log[i]===false?"half":i===cur?"cur":""}"></i>`;}return `<div class="dots">${s}</div>`;}
+function showDone(title,line,act){removeDone();const d=document.createElement("div");d.className="donecard";d.id="pdone";
+  d.innerHTML=`<h2>${title}</h2><p>${line}</p><button class="pbtn y" data-act="${act}" style="font-size:3cqw">↺ 再做一次</button>`;
+  $("pboard").appendChild(d);d.querySelector("button").onclick=()=>{removeDone();if(act==="sheet-again"){S.i=0;S.log=[];S.done=false;sheetEnter();}else dialNew(0);};
+  fanfare();say("全部完成！好棒！");}
+function removeDone(){const d=$("pdone");if(d)d.remove();}
+
+/* ---- ① 活動單（南一 8-1 活動單，答案已對照教師版） ---- */
+const SHEET81=[
+ {no:"1",type:"read",t:T(7,0)},{no:"2",type:"read",t:T(2,0)},{no:"3",type:"read",t:T(10,0)},
+ {no:"4-1",type:"set",start:T(7,8),target:T(7,9),p:'現在是 <span class="t">7 時 8 分</span>，再過 1 分鐘是幾時幾分？撥撥看。'},
+ {no:"4-2",type:"set",start:T(7,9),target:T(7,10),p:'再過 1 分鐘呢？撥撥看。'},
+ {no:"5",type:"set",start:T(11,55),target:T(12,0),p:'現在是 <span class="t">11 時 55 分</span>，分針再走 5 小格，撥撥看。',after:"經過 5 分鐘，是 12 時。"},
+ {no:"6",type:"set",start:T(5,59),target:T(6,2),p:'現在是 <span class="t">5 時 59 分</span>，分針再走 3 小格，撥撥看。',after:"經過 3 分鐘，是 6 時 2 分。"},
+ {no:"7",type:"read",t:T(11,2)},{no:"8",type:"read",t:T(9,8)},{no:"9",type:"read",t:T(8,35)},{no:"10",type:"read",t:T(12,50)},{no:"11",type:"read",t:T(2,25)},{no:"12",type:"read",t:T(5,10)},
+ {no:"13-1",type:"pick",t:T(4,30),p:"這個時鐘是幾點半？",ch:["4 點半","5 點半","6 點半"],ans:0,hint:"時針在 4 和 5 中間，剛剛走過 4。"},
+ {no:"13-2",type:"pick",t:T(6,30),p:"這個時鐘是幾點半？",ch:["5 點半","6 點半","7 點半"],ans:1,hint:"時針在 6 和 7 中間，剛剛走過 6。"},
+ {no:"13-3",type:"pick",t:T(12,30),p:"這個時鐘是幾時幾分？",ch:["1 時 30 分","12 時 30 分","12 時 6 分"],ans:1,hint:"時針在 12 和 1 中間，剛剛走過 12。"},
+ {no:"13-4",type:"pick",t:T(9,30),p:"這個時鐘是幾時幾分？",ch:["10 時 30 分","9 時 6 分","9 時 30 分"],ans:2,hint:"分針指著 6 是 30 分；時針剛剛走過 9。"},
+ {no:"14",type:"set",start:T(9,0),target:T(9,34),p:'時針指在 9 和 10 之間，分針從 12 開始走了 <span class="t">6 大格又 4 小格</span>，撥撥看。',after:"是 9 時 34 分。"},
+ {no:"15",type:"set",start:T(12,0),target:T(12,38),p:'時針指在 12 和 1 之間，分針從 12 開始走了 <span class="t">7 大格又 3 小格</span>，撥撥看。',after:"是 12 時 38 分。"},
+ {no:"16",type:"read",t:T(9,58)},{no:"17",type:"read",t:T(1,42)},
+ {no:"18",type:"pick",t:T(9,58),p:"9 時 58 分，可以說是快要幾時？",ch:["快要 9 時","快要 10 時"],ans:1,hint:"分針快走到 12，時針快走到 10。"},
+ {no:"19",type:"pick",t:T(1,3),p:"1 時 3 分，可以說是幾時多？",ch:["1 時多","2 時多"],ans:0,hint:"剛剛過了 1 時一點點。"},
+ {no:"20",type:"set",start:T(4,0),target:T(4,41),p:'時針指在 4 和 5 之間，分針從 12 開始走了 <span class="t">8 大格又 1 小格</span>，撥撥看。',after:"是 4 時 41 分。"},
+ {no:"21",type:"set",start:T(6,0),target:T(6,27),p:'時針指在 6 和 7 之間，分針從 12 開始走了 <span class="t">5 大格又 2 小格</span>，撥撥看。',after:"是 6 時 27 分。"},
+ {no:"22",type:"pick",t:T(11,57),p:"11 時 57 分可以說是快要幾時？",ch:["快要 11 時","快要 12 時"],ans:1,hint:"分針快走到 12 了，時針快走到 12。"},
+ {no:"23",type:"pick",t:T(6,2),p:"6 時 2 分可以說是幾時多？",ch:["6 時多","7 時多"],ans:0,hint:"剛剛過了 6 時。"}
+];
+/* ---- 南一 8-2 活動單（答案已對照教師版） ---- */
+const SHEET82=[
+ {no:"1",type:"pick",pair:[T(3,0),T(4,0)],lab:["下午 3 時","下午 4 時"],p:"小靜從下午 3 時到下午 4 時在圖書館看書，共花了幾小時？",ch:["1 小時","2 小時","3 小時"],ans:0,hint:"時針從 3 走到 4，走了幾大格？"},
+ {no:"2",type:"pick",pair:[T(7,0),T(10,0)],lab:["上午 7 時","上午 10 時"],p:"哥哥上午 7 時去騎腳踏車，上午 10 時回到家，共花了幾小時？",ch:["2 小時","3 小時","10 小時"],ans:1,hint:"時針從 7 走到 10，數一數走了幾大格。"},
+ {no:"3",type:"set",track:true,start:T(7,0),target:T(7,30),p:'親子臺下午 <span class="t">7 時</span>開始播卡通，<span class="t">30 分鐘</span>後播完。把時鐘撥到播完的時刻。',after:"下午 7 時 30 分，也就是 7 點半。"},
+ {no:"4",type:"set",track:true,start:T(9,0),target:T(9,30),p:'阿中上午 <span class="t">9 時</span>開始拼拼圖，<span class="t">30 分鐘</span>後拼完。把時鐘撥到拼完的時刻。',after:"上午 9 時 30 分。"},
+ {no:"5",type:"pick",pair:[T(4,0),T(6,0)],lab:["下午 4 時","下午 6 時"],p:"祥祥下午 4 時去補習，下午 6 時回到家，共花了幾小時？",ch:["2 小時","4 小時","6 小時"],ans:0,hint:"時針從 4 走到 6，走了幾大格？"},
+ {no:"6",type:"set",track:true,start:T(1,30),target:T(2,30),p:'午休從下午 <span class="t">1 時 30 分</span>開始，<span class="t">1 小時</span>後結束。把時鐘撥到結束的時刻。',after:"下午 2 時 30 分。"},
+ {no:"7",type:"set",track:true,start:T(6,45),target:T(8,45),p:'貝貝下午 <span class="t">6 時 45 分</span>開始做實驗，<span class="t">2 小時</span>後結束。把時鐘撥到結束的時刻。',after:"下午 8 時 45 分。"},
+ {no:"8",type:"set",track:true,start:T(4,20),target:T(3,20),p:'特賣會限時 <span class="t">1 小時</span>，下午 <span class="t">4 時 20 分</span>結束。往回撥，撥出開始的時刻。',after:"下午 3 時 20 分開始。"}
+];
+let SHEET=SHEET81;
+$("tabSheet").textContent=`📝 活動單 ${SHEET.length} 題`;
+let S={i:0,log:[],done:false};
+function minOpts(m){const set=new Set([m]);const c=[];if(m%5===0&&m>0)c.push(m/5);c.push(m>=55?m-5:m+5,m>0?m-1:m+1,m<50?m+10:m-10);c.forEach(x=>{if(set.size<3&&x>=0&&x<60)set.add(x);});return shuffle([...set]);}
+function sheetEnter(){removeDone();showPair(null);const q=SHEET[S.i];Object.assign(S,{tries:0,hint:0,step:"h",hNum:null,mPick:null,pick:null,ok:false,lock:false,msg:"",bad:[]});
+  if(q.type==="read")q.mo=minOpts(M(q.t));
+  if(q.type==="set"){pt=q.start;canDrag=true;}else{pt=q.t!=null?q.t:T(12,0);canDrag=false;}
+  renderSheet();
+  setTimeout(()=>{if(PM==="sheet")say(q.type==="read"?"時鐘上是幾時幾分？先看時針，剛剛走過幾？":strip(q.p));},250);}
+function renderSheet(){const q=SHEET[S.i];
+  const h=q.t!=null?H(q.t):H(q.target||0),m=q.t!=null?M(q.t):M(q.target||0);
+  /* 鐘面提示 */
+  pdeco={};
+  if(q.type==="read"){
+    if(S.step==="h"&&S.hint)Object.assign(pdeco,{between:[h,h%12+1],passed:h,blinkH:true});
+    if(S.step==="m"){pdeco.passed=h;if(S.hint>=2||S.ok)Object.assign(pdeco,{count:Math.floor(m/5)*5,blinkM:!S.ok});}
+  }else if(q.type==="set"&&q.track){const st=q.start,hint=S.hint||S.ok;pdeco=()=>({ghost:st,harc:[st,pt],marc:[st,pt],hlab:hint?hlabs(st,pt):[]});}
+  else if(q.type==="set"&&S.hint){Object.assign(pdeco,{between:[h,h%12+1],count:Math.floor(m/5)*5,blinkH:true,blinkM:true});}
+  else if(q.type==="pick"&&q.pair)showPair(q,S.hint||S.ok);
+  else if(q.type==="pick"&&(S.hint||S.ok))pdeco.passed=H(q.t);
+  pClock();
+  $("pcap").textContent=q.type==="read"?"① 先看時針　② 再看分針":q.type==="set"?(q.track?"淡淡的指針是開始的時刻":"拖拖看：分針或時針都可以拖"):q.pair?"看一看開始和結束的時鐘":"看一看時鐘";
+  let r=`<div class="qhead"><span class="qno">(${q.no})</span><span>${q.type==="read"?"時鐘上是幾時幾分？":q.p}</span></div>`;
+  if(q.type==="read"){
+    r+=`<div class="ansrow"><span class="abox ${S.hNum!=null?"fill ok":""}">${S.hNum??""}</span>時<span class="abox ${S.mPick!=null?"fill ok":""}">${S.mPick??""}</span>分</div>`;
+    if(S.step==="h")r+=`<div class="step h">① 先看時針：剛剛走過幾？</div><div class="pad">${Array.from({length:12},(_,k)=>`<button data-h="${k+1}" class="${S.bad.includes(k+1)?"wrong":""}">${k+1}</button>`).join("")}</div>`;
+    else r+=`<div class="step m">② 再看分針：5 個 5 個數</div><div class="optrow ${S.ok?"opts dim":""}">${q.mo.map(v=>`<button class="opt ${S.mPick===v?"right":S.bad.includes("m"+v)?"wrong":""}" data-m="${v}">${v}</button>`).join("")}</div>`;
+  }else if(q.type==="set"){
+    r+=`<div class="brow"><button class="pbtn y" data-act="hint">💡 提示</button><button class="pbtn" data-act="reset">↺ 重來</button></div><div class="brow"><button class="pbtn go" data-act="check" ${S.ok?"disabled":""}>✔ 對答案</button></div>`;
+  }else{
+    r+=`<div class="opts ${S.ok?"dim":""}">${q.ch.map((c,k)=>`<button class="opt ${S.pick===k?(k===q.ans?"right":"wrong"):S.bad.includes(k)?"wrong":""}" data-k="${k}">${c}</button>`).join("")}</div>`;
+  }
+  r+=`<div class="msg ${S.ok?"ok":""}" id="pmsg">${S.msg}</div>`;
+  $("pright").innerHTML=r;
+  $("pbot").innerHTML=dotsHTML(SHEET.length,S.i,S.log)+`<button class="pbtn" data-act="say">🔊 再聽</button><span class="sp"></span><button class="pbtn" data-act="prev" ${S.i===0?"disabled":""}>◀ 上題</button><button class="pbtn" data-act="next">下題 ▶</button>`;}
+function sheetRight(text){const q=SHEET[S.i];S.ok=true;S.lock=true;if(S.log[S.i]==null)S.log[S.i]=S.tries===0;yay();
+  const p=pickOne(PRAISE);S.msg=p+" "+(text||"");fx("ok","✔");renderSheet();say(p+strip(text||""));
+  const i=S.i;setTimeout(()=>{if(PM==="sheet"&&S.i===i&&!S.done)sheetGo(1);},2200);}
+function sheetWrong(msg,el){S.tries++;nope();S.msg=msg;fx("no","再想想",el);renderSheet();say(msg);}
+function sheetGo(d){if(S.i+d>=SHEET.length){S.done=true;const k=S.log.filter(x=>x===true).length;renderSheet();showDone(`活動單 ${SHEET.length} 題 全部完成！`,`第一次就答對 ${k} 題`,"sheet-again");return;}
+  S.i=Math.max(0,S.i+d);sheetEnter();}
+function sheetClick(e){const b=e.target.closest("button");if(!b)return;const q=SHEET[S.i];
+  if(b.dataset.h&&!S.lock){const v=+b.dataset.h,h=H(q.t);
+    if(v===h){S.hNum=v;S.step="m";S.hint=0;S.msg="";tone([660,880],.08);renderSheet();say(`對！剛剛走過${cn(h)}，是${cn(h)}時。再看分針，5個5個數。`);}
+    else{S.bad.push(v);S.hint=1;sheetWrong(v===h%12+1?`時針還沒走到 ${v}，要看剛剛走過的數字。`:"再看看短短的時針，剛剛走過幾？",b);}
+    return;}
+  if(b.dataset.m&&!S.lock){const v=+b.dataset.m,m=M(q.t);
+    if(v===m){S.mPick=v;sheetRight(`是 ${fmt(q.t)}。`);}
+    else{S.bad.push("m"+v);S.hint=2;sheetWrong(m%5===0&&v===m/5?`分針指著 ${v}，要 5 個 5 個數喔！`:"5 個 5 個數，再一小格一小格數。",b);}
+    return;}
+  if(b.dataset.k&&!S.lock){const k=+b.dataset.k;S.pick=k;if(k===q.ans)sheetRight(q.ch[k]);else{S.bad.push(k);S.hint=1;sheetWrong(q.hint,b);}return;}
+  const act=b.dataset.act;
+  if(act==="check"&&!S.lock){if(norm(pt)===norm(q.target))sheetRight(q.after||`是 ${fmt(q.target)}。`);
+    else if(q.track){S.hint=1;sheetWrong(elapsedMsg(q.start,q.target,pt),b);}
+    else{const m=M(q.target);if(S.tries>=1)S.hint=1;sheetWrong(M(pt)===m?"分針對了！再看看時針。":`分針要從 12 走 ${Math.floor(m/5)} 大格${m%5?`又 ${m%5} 小格`:""}。`,b);}}
+  if(act==="hint"){S.hint=1;renderSheet();}
+  if(act==="reset")animTo(q.start,500);}
+function elapsedMsg(st,tg,cur){const d=tg-st,hrs=Math.trunc(d/60),mins=Math.abs(d%60);
+  if(M(cur)!==M(tg))return mins===30?"分針要從 12 走到 6，走半圈。":(hrs?`經過整整 ${Math.abs(hrs)} 小時，分針會回到原來的位置。`:"再看看分針。");
+  return `時針要${d<0?"往回":""}走 ${Math.abs(hrs)} 大格。`;}
+function showPair(q,reveal){const box=$("ppair");if(!q){box.hidden=true;pdial.style.display="";return;}
+  pdial.style.display="none";box.hidden=false;
+  box.innerHTML=`<div class="pc"><span class="bd" style="background:#1E9E74">開始</span><svg viewBox="-145 -145 290 290"></svg><span class="tl">${q.lab[0]}</span></div><span class="ar">→</span><div class="pc"><span class="bd" style="background:#E0482F">結束</span><svg viewBox="-145 -145 290 290"></svg><span class="tl">${q.lab[1]}</span></div>`;
+  const [a,b]=box.querySelectorAll("svg");buildDial(a);buildDial(b);setHands(a,q.pair[0]);setHands(b,q.pair[1]);decorate(a,{});
+  decorate(b,reveal?{ghost:q.pair[0],harc:q.pair,hlab:hlabs(q.pair[0],q.pair[1])}:{});}
+
+/* ---- ② 撥撥看 ---- */
+let D={i:0,list:[],log:[],done:false};
+function dialNew(i){removeDone();showPair(null);if(UNIT==="8-2")return dialNew82(i);if(i===0){const hs=shuffle([1,2,3,4,5,6,7,8,9,10,11,12]).slice(0,5);
+    D.list=hs.map((h,k)=>{let m;if(k<3)m=5*rnd(1,11);else{do{m=rnd(1,59);}while(m%5===0);}return T(h,m);});D.list=shuffle(D.list);D.log=[];D.done=false;}
+  D.i=i;D.tries=0;D.hint=false;D.ok=false;D.msg="";pt=T(12,0);canDrag=true;renderDial();
+  setTimeout(()=>{if(PM==="dial")say("請你撥出"+sayT(D.list[i]));},250);}
+function renderDial(){if(UNIT==="8-2")return renderDial82();const tg=D.list[D.i],h=H(tg),m=M(tg);
+  pdeco=D.hint?{between:[h,h%12+1],count:Math.floor(m/5)*5,blinkH:true,blinkM:true}:{};pClock();
+  $("pcap").textContent="拖拖看：分針或時針都可以拖";
+  $("pright").innerHTML=`<div class="qhead"><span class="qno">(${D.i+1})</span><span>請你撥出：</span></div><div class="target">${h} 時 ${m} 分</div>
+    <div class="brow"><button class="pbtn" data-act="say">🔊 再聽</button><button class="pbtn ${D.hint?"y":""}" data-act="hint">💡 提示</button></div>
+    <div class="brow"><button class="pbtn go" data-act="check" ${D.ok?"disabled":""}>✔ 對答案</button></div><div class="msg ${D.ok?"ok":""}">${D.msg}</div>`;
+  $("pbot").innerHTML=dotsHTML(5,D.i,D.log)+`<span class="sp"></span><button class="pbtn" data-act="newset">🎲 換一組</button>`;}
+function dialClick(e){const b=e.target.closest("button");if(!b)return;const act=b.dataset.act,tg=UNIT==="8-2"?D.list[D.i].tg:D.list[D.i];
+  if(act==="say")say();
+  if(act==="hint"){D.hint=!D.hint;renderDial();}
+  if(act==="check"&&!D.ok){
+    if(norm(pt)===norm(tg)){D.ok=true;D.hint=true;if(D.log[D.i]==null)D.log[D.i]=D.tries===0;yay();const p=pickOne(PRAISE);D.msg=p+` 是 ${fmt(tg)}。`;fx("ok","✔");renderDial();say(p+"是"+sayT(tg));
+      const i=D.i;setTimeout(()=>{if(PM!=="dial"||D.i!==i)return;if(i>=4){D.done=true;const k=D.log.filter(x=>x).length;showDone("撥撥看 5 題 全部完成！",`第一次就撥對 ${k} 題`,"dial-again");}else dialNew(i+1);},2200);}
+    else if(UNIT==="8-2"){D.tries++;nope();if(D.tries>=2)D.hint=true;D.msg=elapsedMsg(D.list[D.i].st,tg,pt);fx("no","再想想",b);renderDial();say(D.msg);}
+    else{D.tries++;nope();if(D.tries>=2)D.hint=true;const m=M(tg);D.msg=H(pt)!==H(tg)&&M(pt)===m?"分針對了！再看看時針。":M(pt)!==m?`分針要從 12 走 ${Math.floor(m/5)} 大格${m%5?`又 ${m%5} 小格`:""}。`:"再看看時針。";fx("no","再想想",b);renderDial();say(D.msg);}}
+  if(act==="reset"&&UNIT==="8-2")animTo(D.list[D.i].st,500);
+  if(act==="newset")dialNew(0);}
+const durTxt=d=>{d=Math.abs(d);const h=Math.floor(d/60),m=d%60;return (h?h+" 小時":"")+(m?(h?" ":"")+m+" 分鐘":"")||"0 分鐘";};
+const cnq=n=>n===2?"兩":cn(n);
+const durSay=d=>{d=Math.abs(d);const h=Math.floor(d/60),m=d%60;return (h?cnq(h)+"小時":"")+(m?cn(m)+"分鐘":"")||"零分鐘";};
+function dialNew82(i){if(i===0){const L=[];
+    for(let k=0;k<3;k++){const st=T(rnd(1,9),0),n=rnd(1,3);L.push({st,tg:st+n*60,q:`現在是 ${H(st)} 時，<b>${n} 小時後</b>是幾時？`,s:`現在是${cn(H(st))}時，${cnq(n)}小時後是幾時？`});}
+    {const st=T(rnd(1,11),0);L.push({st,tg:st+30,q:`現在是 ${H(st)} 時，<b>30 分鐘後</b>是幾時幾分？`,s:`現在是${cn(H(st))}時，三十分鐘後是幾時幾分？`});}
+    {const st=T(rnd(1,10),30);L.push({st,tg:st+60,q:`現在是 ${H(st)} 時 30 分，<b>1 小時後</b>是幾時幾分？`,s:`現在是${cn(H(st))}時三十分，一小時後是幾時幾分？`});}
+    D.list=shuffle(L);D.log=[];D.done=false;}
+  D.i=i;D.tries=0;D.hint=false;D.ok=false;D.msg="";pt=D.list[i].st;canDrag=true;renderDial();
+  setTimeout(()=>{if(PM==="dial")say(D.list[i].s+"請你撥出來。");},250);}
+function renderDial82(){const it=D.list[D.i],st=it.st;
+  pdeco=()=>({ghost:st,harc:[st,pt],marc:[st,pt],hlab:D.hint?hlabs(st,pt):[],between:D.hint?[H(it.tg)]:[]});pClock();
+  $("pcap").textContent="淡淡的指針是開始的時刻";
+  $("pright").innerHTML=`<div class="qhead"><span class="qno">(${D.i+1})</span><span>${it.q}<br>請你撥出來。</span></div>
+    <div class="brow"><button class="pbtn" data-act="say">🔊 再聽</button><button class="pbtn ${D.hint?"y":""}" data-act="hint">💡 提示</button><button class="pbtn" data-act="reset">↺ 重來</button></div>
+    <div class="brow"><button class="pbtn go" data-act="check" ${D.ok?"disabled":""}>✔ 對答案</button></div><div class="msg ${D.ok?"ok":""}">${D.msg}</div>`;
+  $("pbot").innerHTML=dotsHTML(5,D.i,D.log)+`<span class="sp"></span><button class="pbtn" data-act="newset">🎲 換一組</button>`;}
+
+/* ---- ③ 老師撥鐘 ---- */
+let TT={show:false,spinning:false,base:null};
+function renderTeach(){showPair(null);if(UNIT==="8-2")return renderTeach82();pdeco={};canDrag=true;pClock();$("pcap").textContent="老師拖指針，學生說說看";
+  $("pright").innerHTML=`<div class="target" id="tdisp" style="font-size:5.4cqw;animation:none"></div>
+    <div class="brow"><button class="pbtn ${TT.show?"y":""}" data-act="show">${TT.show?"🙈 藏答案":"👀 看答案"}</button><button class="pbtn" data-act="read">🔊 念出來</button></div>
+    <div class="brow"><button class="pbtn" data-act="rand">🎲 隨機時刻</button><button class="pbtn" data-act="ask">🔊 問問題</button></div>
+    <div class="brow"><button class="pbtn p" data-act="p1">＋1 分</button><button class="pbtn b" data-act="p5">＋5 分</button><button class="pbtn r" data-act="p60">⏩ 分針轉一圈</button></div>`;
+  $("pbot").innerHTML='<span class="note2" style="margin:0 auto">一小格 1 分，一大格 5 分；分針轉一圈，時針走一大格</span>';teachShow();}
+function teachShow(){const el=$("tdisp");if(!el)return;if(UNIT==="8-2")return teachShow82(el);el.innerHTML=TT.show?`${H(pt)} 時 ${M(pt)} 分`:`<span style="color:#2b2b2b;font-size:4cqw">現在是幾時幾分？</span>`;}
+function teachClick(e){const b=e.target.closest("button");if(!b)return;const act=b.dataset.act;if(UNIT==="8-2")return teachClick82(act);
+  if(act==="show"){TT.show=!TT.show;renderTeach();if(TT.show)say(sayT(pt));}
+  if(act==="read")say(sayT(pt));
+  if(act==="ask"){TT.show=false;renderTeach();say("現在是幾時幾分？");}
+  if(act==="rand"){TT.show=false;renderTeach();let tg=T(rnd(1,12),rnd(0,59));while(tg<pt)tg+=720;while(tg>pt+720)tg-=720;animTo(tg,1200);}
+  if(act==="p1")animBy(1,300);if(act==="p5")animBy(5,500);if(act==="p60")animBy(60,2000);}
+
+function renderTeach82(){canDrag=true;pdeco=()=>TT.base==null?{}:{ghost:TT.base,harc:[TT.base,pt],marc:[TT.base,pt],hlab:TT.show?hlabs(TT.base,pt):[]};pClock();
+  $("pcap").textContent=TT.base==null?"老師先撥到開始的時刻":"淡淡的指針是開始的時刻";
+  $("pright").innerHTML=`<div class="target" id="tdisp" style="font-size:4.4cqw;animation:none;min-height:13cqw"></div>
+    <div class="brow"><button class="pbtn y" data-act="base">📍 從這裡開始</button><button class="pbtn ${TT.show?"y":""}" data-act="show" ${TT.base==null?"disabled":""}>${TT.show?"🙈 藏答案":"👀 看答案"}</button></div>
+    <div class="brow"><button class="pbtn" data-act="rand">🎲 隨機開始</button><button class="pbtn" data-act="ask">🔊 問問題</button></div>
+    <div class="brow"><button class="pbtn b" data-act="p5">＋5 分</button><button class="pbtn p" data-act="p30">＋30 分</button><button class="pbtn r" data-act="p60">＋1 小時</button></div>`;
+  $("pbot").innerHTML='<span class="note2" style="margin:0 auto">分針轉一圈，時針走一大格，就是經過 1 小時</span>';teachShow();}
+function teachShow82(el){if(TT.base==null){el.innerHTML=`<span style="color:#2b2b2b;font-size:3cqw">撥到開始的時刻，<br>再按「📍 從這裡開始」</span>`;return;}
+  const d=pt-TT.base;el.innerHTML=`<span style="color:#2b2b2b;font-size:2.6cqw">從 ${fmt(TT.base)} 開始</span><br>`+(TT.show?(d<0?"往回 ":"經過 ")+durTxt(d):`<span style="color:#2b2b2b;font-size:3.4cqw">經過了多久？</span>`);}
+function teachClick82(act){
+  if(act==="base"){TT.base=pt;TT.show=false;tone([660,880],.08);renderTeach();}
+  if(act==="show"&&TT.base!=null){TT.show=!TT.show;renderTeach();if(TT.show)say((pt<TT.base?"往回":"經過")+durSay(pt-TT.base));}
+  if(act==="ask"){TT.show=false;renderTeach();say("經過了多久？");}
+  if(act==="rand"){TT.show=false;animId++;animTarget=null;pt=T(rnd(1,11),rnd(0,1)*30);TT.base=pt;renderTeach();}
+  if(act==="p5")animBy(5,500);if(act==="p30")animBy(30,1200);if(act==="p60")animBy(60,2000);}
+
+/* ---- 分頁切換 ---- */
+$("pright").addEventListener("click",e=>{if(PM==="sheet")sheetClick(e);else if(PM==="dial")dialClick(e);else teachClick(e);});
+$("pbot").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const act=b.dataset.act;
+  if(act==="say")say();
+  if(PM==="sheet"){if(act==="prev")sheetGo(-1);if(act==="next")sheetGo(1);}
+  if(PM==="dial"&&act==="newset")dialNew(0);});
+function openPractice(p){PM=p;removeDone();document.querySelectorAll(".ptab").forEach(b=>b.classList.toggle("on",b.dataset.p===p));
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  if(p==="sheet"){if(S.done){S.i=0;S.log=[];S.done=false;}sheetEnter();}else if(p==="dial")dialNew(0);else{TT.show=false;TT.base=null;renderTeach();}}
+document.querySelectorAll(".ptab").forEach(b=>b.onclick=()=>openPractice(b.dataset.p));
+$("btnFull2").onclick=()=>$("btnFull").click();
+
+/* ================= 模式切換與網址 ================= */
+let practiceOpened=false;
+function setUnit(u,force){if(!UNITS[u])u="8-1";if(u===UNIT&&!force)return;UNIT=u;const U=UNITS[u];marketLinks();
+  aud.pause();cd=null;CUES=U.cues;SEGS=U.segs;SC=U.sc;qDone={};qPicked={};cur=-2;disp=null;lastDecor="";
+  loadAudio(U.audio);$("seek").max=CUES[CUES.length-1][1];$("seek").value=0;buildChips();
+  $("sumList").innerHTML=U.sum.map(s=>`<li>${s}</li>`).join("");$("summary").classList.remove("show");
+  $("cover").style.display="";$("coverNote").textContent="";
+  document.querySelectorAll(".unit").forEach(b=>b.classList.toggle("on",b.dataset.unit===u));
+  $("unitTip").textContent=U.tip;document.querySelector(".unitpill").textContent=U.name;
+  SHEET=u==="8-2"?SHEET82:SHEET81;$("tabSheet").textContent=`📝 活動單 ${SHEET.length} 題`;S={i:0,log:[],done:false};practiceOpened=false;}
+document.querySelectorAll(".unit[data-unit]").forEach(b=>b.onclick=()=>{location.hash="#"+b.dataset.unit+($("lessonView").hidden?"-practice":"");});
+function setMode(m){const pr=m==="practice";$("lessonView").hidden=pr;$("practiceView").hidden=!pr;
+  document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  if(pr){aud.pause();cd=null;if(!practiceOpened){practiceOpened=true;openPractice("sheet");}}
+  else if("speechSynthesis" in window)speechSynthesis.cancel();}
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{location.hash=b.dataset.mode==="practice"?"#"+UNIT+"-practice":"#"+UNIT;});
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(b.dataset.go==="practice")location.hash="#"+UNIT+"-practice";else{jump(0);play();}});
+let routed=false;
+function route(){const h=location.hash;const um=h.match(/^#(8-[12])/);setUnit(um?um[1]:UNIT,!routed);routed=true;
+  if(/practice/.test(h)){setMode("practice");return;}
+  setMode("lesson");
+  const m=h.match(/-s(\d)/);if(m){const k=Math.min(SEGS.length,Math.max(1,+m[1]))-1;jump(CUES[SEGS[k][1]][0]);$("coverNote").textContent=`從「${SEGS[k][0]}」開始`;}}
+window.addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
